@@ -70,8 +70,8 @@ SELECT 1000 + i,
   CONCAT(ELT(1 + i % 3, 'BLWU', 'KRGU', 'NSTU'), 5000000 + i),
   ELT(1 + i % 4, '22G1', '42G1', '45G1', '22R1'),
   1 + (i % 4 = 0), 1 + i % 3, 'released',
-  NOW() - INTERVAL (25 + (i * 97) % 310 + IF(i % 3 = 0, (i * 7) % 25, 0)) DAY,
-  NOW() - INTERVAL (25 + (i * 97) % 310 + IF(i % 3 = 0, (i * 7) % 25, 0) - 3 - i % 20) DAY,
+  NOW() - INTERVAL 25 + (i * 97) % 310 + IF(i % 3 = 0, (i * 7) % 25, 0) DAY,
+  NOW() - INTERVAL 25 + (i * 97) % 310 + IF(i % 3 = 0, (i * 7) % 25, 0) - 3 - i % 20 DAY,
   CONCAT('XX ', 7000 + i, ' ZZ'), 1
 FROM n;
 
