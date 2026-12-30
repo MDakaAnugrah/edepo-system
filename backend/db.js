@@ -13,8 +13,31 @@ const pool = mysql.createPool({
 });
 
 // Server TiDB memakai UTC, jadi samakan ke WIB
-pool.on("connection", (connection) =>
-  connection.query("SET time_zone = '+07:00'"),
-);
+pool.on("connection", (connection) => connection.query("SET time_zone = '+07:00'"));
 
 export default pool;
+
+// Beberapa query yang harus berhasil semua atau batal semua
+export async function inTransaction(work) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const result = await work(connection);
+    await connection.commit();
+    return result;
+  } catch (err) {
+    await connection.rollback();
+    throw err;
+  } finally {
+    connection.release();
+  }
+}
+
+// Bentuk hasilnya dipakai komponen ListPage di frontend
+export async function paginate(sql, params, page) {
+  const size = 10;
+  const current = Math.max(1, Number(page) || 1);
+  const [rows] = await pool.query(`${sql} LIMIT ? OFFSET ?`, [...params, size, (current - 1) * size]);
+  const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM (${sql}) list`, params);
+  return { rows, total, pages: Math.max(1, Math.ceil(total / size)) };
+}

@@ -10,7 +10,7 @@ export default async function loadUser(id) {
          (SELECT GROUP_CONCAT(a.yard_id) FROM user_yards a WHERE a.user_id = u.id)
        ) AS yard_ids
      FROM users u WHERE u.id = ? AND u.is_active = 1`,
-    [id],
+    [id]
   );
   const user = rows[0];
   if (!user) return null;
@@ -18,10 +18,7 @@ export default async function loadUser(id) {
   return {
     ...user,
     // Surveyor hanya survey. Selain itu selalu dapat dashboard.
-    menus:
-      user.role === "surveyor"
-        ? ["survey"]
-        : ["dashboard", ...(user.menus?.split(",") ?? [])],
+    menus: user.role === "surveyor" ? ["survey", "survey-out"] : ["dashboard", ...(user.menus?.split(",") ?? [])],
     // 0 supaya "IN (...)" tetap valid saat user belum punya depot
     yard_ids: [0, ...(user.yard_ids?.split(",").map(Number) ?? [])],
   };

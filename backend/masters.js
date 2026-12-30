@@ -23,19 +23,10 @@ const masters = {
         name: "category",
         label: "Kelompok",
         required: true,
-        options: {
-          component: "Komponen",
-          damage: "Kerusakan",
-          repair: "Perbaikan",
-        },
+        options: { component: "Komponen", damage: "Kerusakan", repair: "Perbaikan" },
       },
       { ...code, maxLength: 5 },
-      {
-        name: "description",
-        label: "Keterangan",
-        required: true,
-        maxLength: 100,
-      },
+      { name: "description", label: "Keterangan", required: true, maxLength: 100 },
     ],
   },
   isocode: {
@@ -45,12 +36,7 @@ const masters = {
     fields: [
       { name: "iso_code", label: "ISO code", required: true, maxLength: 4 },
       { name: "label", label: "Tipe", required: true, maxLength: 50 },
-      {
-        name: "length_ft",
-        label: "Panjang (kaki)",
-        required: true,
-        options: { 20: "20", 40: "40", 45: "45" },
-      },
+      { name: "length_ft", label: "Panjang (kaki)", required: true, options: { 20: "20", 40: "40", 45: "45" } },
     ],
   },
   service: {
@@ -63,12 +49,7 @@ const masters = {
         name: "category",
         label: "Kelompok",
         required: true,
-        options: {
-          handling: "Handling",
-          cleaning: "Pencucian",
-          storage: "Penumpukan",
-          admin: "Administrasi",
-        },
+        options: { handling: "Handling", cleaning: "Pencucian", storage: "Penumpukan", admin: "Administrasi" },
       },
       { name: "price", label: "Harga (Rp)", type: "number", required: true },
     ],
@@ -80,12 +61,8 @@ const masters = {
       code,
       { name: "name", label: "Nama", required: true, maxLength: 100 },
       email,
-      {
-        name: "free_days",
-        label: "Bebas biaya (hari)",
-        type: "number",
-        required: true,
-      },
+      { name: "free_days", label: "Bebas biaya (hari)", type: "number", required: true },
+      { name: "labour_rate", label: "Tarif jasa per jam (Rp)", type: "number", required: true },
     ],
   },
   consignee: {

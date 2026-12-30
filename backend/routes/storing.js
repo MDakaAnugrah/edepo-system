@@ -1,7 +1,10 @@
 import { Router } from "express";
-import pool from "../db.js";
+import { billGateIn } from "../billing.js";
+import pool, { inTransaction } from "../db.js";
+import saveEdi from "../edi.js";
 import fail from "../fail.js";
 import { checkYard } from "../middleware/access.js";
+import nextRefNo from "../refNo.js";
 import {
   checkDuplicate,
   checkSlot,
@@ -19,8 +22,7 @@ const OPEN = ["expected", "checked_in", "on_survey", "surveyed"]; // belum jadi 
 const MAX_IMPORT = 200;
 
 function checkAdmin(req) {
-  if (req.user.role !== "admin")
-    throw fail(403, "Hanya admin yang bisa melakukan ini.");
+  if (req.user.role !== "admin") throw fail(403, "Hanya admin yang bisa melakukan ini.");
 }
 
 function readForm(body) {
@@ -32,17 +34,12 @@ function readForm(body) {
     service_id: body?.service_id,
   };
   if (Object.values(form).some((value) => !value)) {
-    throw fail(
-      400,
-      "Depot, shipping line, nomor container, tipe, dan service wajib diisi.",
-    );
+    throw fail(400, "Depot, shipping line, nomor container, tipe, dan service wajib diisi.");
   }
   const eta = body.eta || null;
-  if (eta && !/^\d{4}-\d{2}-\d{2}$/.test(eta))
-    throw fail(400, "Tanggal ETA harus berformat YYYY-MM-DD.");
+  if (eta && !/^\d{4}-\d{2}-\d{2}$/.test(eta)) throw fail(400, "Tanggal ETA harus berformat YYYY-MM-DD.");
   const loadStatus = clean(body.load_status) || null;
-  if (loadStatus && !["MT", "LD"].includes(loadStatus))
-    throw fail(400, "MT/LD harus diisi MT atau LD.");
+  if (loadStatus && !["MT", "LD"].includes(loadStatus)) throw fail(400, "MT/LD harus diisi MT atau LD.");
 
   return {
     ...form,
@@ -57,23 +54,9 @@ function readForm(body) {
   };
 }
 
-// Nomor urut per depot per bulan, contoh IN-NRT-2612-00001
 async function insertOrder(connection, form, userId) {
-  const [[{ prefix }]] = await connection.query(
-    "SELECT CONCAT('IN-', code, '-', DATE_FORMAT(NOW(), '%y%m'), '-') AS prefix FROM yards WHERE id = ?",
-    [form.yard_id],
-  );
-  const [[{ last }]] = await connection.query(
-    "SELECT MAX(ref_no) AS last FROM container_visits WHERE ref_no LIKE ?",
-    [`${prefix}%`],
-  );
-  const number = last ? Number(last.slice(-5)) + 1 : 1;
-  const refNo = prefix + String(number).padStart(5, "0");
-  await connection.query("INSERT INTO container_visits SET ?", {
-    ...form,
-    ref_no: refNo,
-    created_by: userId,
-  });
+  const refNo = await nextRefNo(connection, "container_visits", "IN", form.yard_id);
+  await connection.query("INSERT INTO container_visits SET ?", { ...form, ref_no: refNo, created_by: userId });
   return refNo;
 }
 
@@ -91,16 +74,12 @@ router.get("/", async (req, res) => {
     params.push(shipping_line_id);
   }
   if (search) {
-    where.push(
-      "(v.container_no LIKE ? OR v.bl_number LIKE ? OR v.ref_no LIKE ?)",
-    );
+    where.push("(v.container_no LIKE ? OR v.bl_number LIKE ? OR v.ref_no LIKE ?)");
     params.push(`%${search}%`, `%${search}%`, `%${search}%`);
   }
   // Yang menunggu persetujuan admin tampil paling atas
   const order = "v.status = 'surveyed' DESC, v.id DESC";
-  res.json(
-    await listVisits({ user: req.user, where, params, order, page, all }),
-  );
+  res.json(await listVisits({ user: req.user, where, params, order, page, all }));
 });
 
 router.post("/", async (req, res) => {
@@ -114,10 +93,8 @@ router.post("/", async (req, res) => {
 // Impor Excel: satu baris salah = semua dibatalkan
 router.post("/import", async (req, res) => {
   const rows = req.body?.rows;
-  if (!Array.isArray(rows) || !rows.length)
-    throw fail(400, "File Excel tidak berisi data.");
-  if (rows.length > MAX_IMPORT)
-    throw fail(400, `Maksimal ${MAX_IMPORT} baris sekali impor.`);
+  if (!Array.isArray(rows) || !rows.length) throw fail(400, "File Excel tidak berisi data.");
+  if (rows.length > MAX_IMPORT) throw fail(400, `Maksimal ${MAX_IMPORT} baris sekali impor.`);
 
   const [yards] = await pool.query("SELECT id, code FROM yards");
   const [lines] = await pool.query("SELECT id, code FROM shipping_lines");
@@ -126,8 +103,7 @@ router.post("/import", async (req, res) => {
   const [consignees] = await pool.query("SELECT id, name FROM consignees");
   const findId = (list, key, value, label) => {
     const item = list.find((entry) => clean(entry[key]) === clean(value));
-    if (!item)
-      throw fail(400, `${label} "${value ?? ""}" tidak ada di Master.`);
+    if (!item) throw fail(400, `${label} "${value ?? ""}" tidak ada di Master.`);
     return item.id ?? item[key];
   };
 
@@ -138,17 +114,10 @@ router.post("/import", async (req, res) => {
       const form = readForm({
         ...row,
         yard_id: findId(yards, "code", row.depot, "Depot"),
-        shipping_line_id: findId(
-          lines,
-          "code",
-          row.shipping_line,
-          "Shipping line",
-        ),
+        shipping_line_id: findId(lines, "code", row.shipping_line, "Shipping line"),
         iso_code: findId(types, "iso_code", row.iso_code, "ISO code"),
         service_id: findId(services, "code", row.service, "Service"),
-        consignee_id: row.consignee
-          ? findId(consignees, "name", row.consignee, "Consignee")
-          : null,
+        consignee_id: row.consignee ? findId(consignees, "name", row.consignee, "Consignee") : null,
       });
       checkYard(req.user, form.yard_id);
       if (forms.some((item) => item.container_no === form.container_no)) {
@@ -163,20 +132,10 @@ router.post("/import", async (req, res) => {
   }
   if (errors.length) throw fail(400, errors.join("\n"));
 
-  const connection = await pool.getConnection();
-  try {
-    await connection.beginTransaction();
+  await inTransaction(async (connection) => {
     for (const form of forms) await insertOrder(connection, form, req.user.id);
-    await connection.commit();
-  } catch (err) {
-    await connection.rollback();
-    throw err;
-  } finally {
-    connection.release();
-  }
-  res
-    .status(201)
-    .json({ message: `${forms.length} storing order berhasil diimpor.` });
+  });
+  res.status(201).json({ message: `${forms.length} storing order berhasil diimpor.` });
 });
 
 router.put("/:id", async (req, res) => {
@@ -184,10 +143,7 @@ router.put("/:id", async (req, res) => {
   const form = readForm(req.body);
   checkYard(req.user, form.yard_id);
   await checkDuplicate(form.container_no, visit.id);
-  await pool.query("UPDATE container_visits SET ? WHERE id = ?", [
-    form,
-    visit.id,
-  ]);
+  await pool.query("UPDATE container_visits SET ? WHERE id = ?", [form, visit.id]);
   res.json({ message: `${visit.ref_no} diperbarui.` });
 });
 
@@ -203,7 +159,7 @@ router.post("/:id/check-in", async (req, res) => {
   const truck = readTruck(req.body);
   await pool.query(
     "UPDATE container_visits SET status = 'checked_in', checked_in_at = NOW(), arrival_truck = ? WHERE id = ?",
-    [truck, visit.id],
+    [truck, visit.id]
   );
   res.json({ message: `${visit.container_no} sudah check in.` });
 });
@@ -216,26 +172,34 @@ router.post("/:id/cancel-check-in", async (req, res) => {
      SET status = 'expected', checked_in_at = NULL, arrival_truck = NULL, surveyor = NULL,
        surveyed_at = NULL, grade = NULL, is_damaged = 0, notes = NULL
      WHERE id = ?`,
-    [visit.id],
+    [visit.id]
   );
   await pool.query("DELETE FROM damage_items WHERE visit_id = ?", [visit.id]);
-  res.json({
-    message: `${visit.container_no} kembali ke Waiting For Check In.`,
-  });
+  res.json({ message: `${visit.container_no} kembali ke Waiting For Check In.` });
 });
 
-// Completed IN: hanya admin, dan hanya setelah survey selesai. Di sini container menjadi stock.
+// Completed IN: hanya admin, dan hanya setelah survey selesai.
+// Container menjadi stock, tagihan dan EDI dibuat, dan EOR dibuat kalau rusak.
 router.post("/:id/complete", async (req, res) => {
   checkAdmin(req);
   const visit = await findVisit(req, ["surveyed"]);
   await checkSlot(visit, req.body?.yard_slot);
-  await pool.query(
-    "UPDATE container_visits SET status = 'in_yard', arrived_at = NOW(), yard_slot = ?, completed_by = ? WHERE id = ?",
-    [req.body.yard_slot, req.user.name, visit.id],
-  );
-  res.json({
-    message: `${visit.container_no} Completed In, masuk stock di slot ${req.body.yard_slot}.`,
+  await inTransaction(async (connection) => {
+    await connection.query(
+      "UPDATE container_visits SET status = 'in_yard', arrived_at = NOW(), yard_slot = ?, completed_by = ? WHERE id = ?",
+      [req.body.yard_slot, req.user.name, visit.id]
+    );
+    if (visit.is_damaged) {
+      const refNo = await nextRefNo(connection, "eors", "EOR", visit.yard_id);
+      await connection.query(
+        "INSERT INTO eors (ref_no, visit_id, labour_rate) SELECT ?, ?, labour_rate FROM shipping_lines WHERE id = ?",
+        [refNo, visit.id, visit.shipping_line_id]
+      );
+    }
+    await billGateIn(connection, visit);
+    await saveEdi(connection, "IN", visit);
   });
+  res.json({ message: `${visit.container_no} Completed In, masuk stock di slot ${req.body.yard_slot}.` });
 });
 
 export default router;

@@ -1,8 +1,11 @@
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/useAuth.js";
 import { confirmAction } from "../lib/alert.js";
 import menu from "../lib/menu.js";
 import MenuGroup from "./MenuGroup.jsx";
+
+const linkClass = ({ isActive }) =>
+  `rounded-md px-3 py-1.5 font-medium ${isActive ? "bg-paper text-petrol" : "hover:bg-petrol-light"}`;
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -19,22 +22,27 @@ export default function Layout() {
 
   return (
     <>
-      <header className="bg-petrol text-paper">
+      <header className="bg-petrol print:hidden text-paper">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-3">
-          <p className="font-display text-xl font-bold">e-Depo System V2.0</p>
-          <nav className="relative order-last flex w-full flex-wrap gap-1 md:order-none md:w-auto">
-            <NavLink
-              to={isSurveyor ? "/survey" : "/"}
-              className={({ isActive }) =>
-                `rounded-md px-3 py-1.5 font-medium ${isActive ? "bg-paper text-petrol" : "hover:bg-petrol-light"}`
-              }
-            >
-              {isSurveyor ? "Survey Gate In" : "Dashboard"}
+          <Link to="/" className="font-display text-xl font-bold">
+            e-Depo System V2.0
+          </Link>
+          <nav className="relative order-last flex w-full flex-wrap gap-1 md:order-0 md:w-auto">
+            {isSurveyor ? (
+              <>
+                <NavLink to="/survey" className={linkClass}>
+                  Survey Gate In
+                </NavLink>
+                <NavLink to="/survey-out" className={linkClass}>
+                  Survey Gate Out
+                </NavLink>
+              </>
+            ) : (
+              menu.map((group) => <MenuGroup key={group.label} group={group} />)
+            )}
+            <NavLink to="/panduan" className={linkClass}>
+              Panduan
             </NavLink>
-            {!isSurveyor &&
-              menu.map((group) => (
-                <MenuGroup key={group.label} group={group} />
-              ))}
           </nav>
           <div className="ml-auto flex items-center gap-4">
             <span className="hidden text-paper/75 sm:inline">

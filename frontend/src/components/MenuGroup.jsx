@@ -28,15 +28,13 @@ export default function MenuGroup({ group }) {
         {group.label} <span aria-hidden="true">{open ? "▴" : "▾"}</span>
       </button>
       {open && (
-        <ul className="menu-in absolute top-full left-0 z-20 mt-2 w-60 rounded-md border border-line bg-white py-1.5 text-petrol shadow-lg">
+        <ul className="menu-in absolute top-full left-0 z-20 mt-2 max-h-[75vh] w-72 overflow-y-auto rounded-md border border-line bg-white py-1.5 text-petrol shadow-lg">
           {items.map((item) => (
             <li key={item.to}>
               <NavLink
                 to={item.to}
                 onClick={() => setOpen(false)}
-                className={({ isActive }) =>
-                  `block px-4 py-2 hover:bg-paper ${isActive ? "font-semibold" : ""}`
-                }
+                className={({ isActive }) => `block px-4 py-2 hover:bg-paper ${isActive ? "font-semibold" : ""}`}
               >
                 {item.label}
               </NavLink>

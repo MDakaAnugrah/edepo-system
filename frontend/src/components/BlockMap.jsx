@@ -1,25 +1,12 @@
 // Warna container mengikuti shipping line
-const COLORS = [
-  "bg-petrol-light text-paper",
-  "bg-amber text-petrol",
-  "bg-rust text-paper",
-];
+const COLORS = ["bg-petrol-light text-paper", "bg-amber text-petrol", "bg-rust text-paper"];
 
 const numbers = (count) => Array.from({ length: count }, (_, i) => i + 1);
 
 // Denah satu blok dilihat dari samping: bay ke kanan, tier ke atas
-export default function BlockMap({
-  block,
-  containers,
-  selected,
-  onPick,
-  pickEmpty = false,
-}) {
-  const bySlot = Object.fromEntries(
-    containers.map((item) => [item.yard_slot, item]),
-  );
-  const slotName = (bay, tier) =>
-    `${block.code}-${String(bay).padStart(2, "0")}-${tier}`;
+export default function BlockMap({ block, containers, selected, onPick, pickEmpty = false }) {
+  const bySlot = Object.fromEntries(containers.map((item) => [item.yard_slot, item]));
+  const slotName = (bay, tier) => `${block.code}-${String(bay).padStart(2, "0")}-${tier}`;
 
   return (
     <section>
@@ -37,10 +24,7 @@ export default function BlockMap({
                 const item = bySlot[slot];
                 const supported = tier === 1 || bySlot[slotName(bay, tier - 1)];
                 const enabled = pickEmpty ? !item && supported : Boolean(item);
-                const ring =
-                  selected === slot
-                    ? "outline-3 -outline-offset-3 outline-petrol"
-                    : "";
+                const ring = selected === slot ? "outline-3 -outline-offset-3 outline-petrol" : "";
                 const look = item
                   ? `corrugated drop-in ${COLORS[item.shipping_line_id % COLORS.length]}`
                   : `border border-dashed border-line text-petrol/60 ${enabled ? "bg-white hover:border-petrol" : ""}`;
@@ -55,12 +39,11 @@ export default function BlockMap({
                     className={`h-16 px-1 text-xs leading-tight font-semibold enabled:cursor-pointer ${look} ${ring}`}
                   >
                     {item ? item.container_no : slot}
-                    {item?.is_damaged === 1 && (
-                      <span className="block">Rusak</span>
-                    )}
+                    {item?.is_damaged === 1 && <span className="block">Rusak</span>}
+                    {item?.block_reason && <span className="block">Diblokir</span>}
                   </button>
                 );
-              }),
+              })
             )}
         </div>
       </div>

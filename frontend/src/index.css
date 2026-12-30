@@ -32,7 +32,7 @@ body {
     @apply cursor-pointer rounded-md bg-amber px-4 py-2 font-semibold hover:brightness-95 disabled:cursor-default disabled:opacity-50;
   }
   .input {
-    @apply mt-1 w-full rounded-md border border-line bg-white px-3 py-2 font-normal outline-none focus:border-petrol focus:ring-2 focus:ring-petrol/20;
+    @apply mt-1 h-10.5 w-full rounded-md border border-line bg-white px-3 py-2 font-normal outline-none focus:border-petrol focus:ring-2 focus:ring-petrol/20;
   }
   .table-wrap {
     @apply overflow-x-auto rounded-md border border-line bg-white;
@@ -50,103 +50,47 @@ body {
 
 /* ---------- Animasi ---------- */
 @keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
+  from { opacity: 0; transform: translateY(10px); }
 }
 @keyframes drop {
-  from {
-    opacity: 0;
-    transform: translateY(-28px);
-  }
+  from { opacity: 0; transform: translateY(-28px); }
 }
 @keyframes pop {
-  from {
-    opacity: 0;
-    transform: scale(0.94) translateY(12px);
-  }
+  from { opacity: 0; transform: scale(0.94) translateY(12px); }
 }
 @keyframes fade {
-  from {
-    opacity: 0;
-  }
+  from { opacity: 0; }
 }
 @keyframes grow-x {
-  from {
-    transform: scaleX(0);
-  }
+  from { transform: scaleX(0); }
 }
 @keyframes grow-y {
-  from {
-    transform: scaleY(0);
-  }
+  from { transform: scaleY(0); }
 }
 @keyframes shake {
-  25% {
-    transform: translateX(-6px);
-  }
-  50% {
-    transform: translateX(5px);
-  }
-  75% {
-    transform: translateX(-3px);
-  }
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .page-in {
-    animation: rise 0.3s ease-out backwards;
-  }
-  .menu-in {
-    animation: rise 0.16s ease-out;
-  }
-  .drop-in {
-    animation: drop 0.4s cubic-bezier(0.3, 1.4, 0.6, 1) backwards;
-  }
-  .grow-x {
-    transform-origin: left;
-    animation: grow-x 0.7s ease-out;
-  }
-  .grow-y {
-    transform-origin: bottom;
-    animation: grow-y 0.6s ease-out;
-  }
+  .page-in { animation: rise 0.3s ease-out backwards; }
+  .menu-in { animation: rise 0.16s ease-out; }
+  .drop-in { animation: drop 0.4s cubic-bezier(0.3, 1.4, 0.6, 1) backwards; }
+  .grow-x { transform-origin: left; animation: grow-x 0.7s ease-out; }
+  .grow-y { transform-origin: bottom; animation: grow-y 0.6s ease-out; }
 
-  dialog[open] {
-    animation: pop 0.22s ease-out;
-  }
-  dialog[open]::backdrop {
-    animation: fade 0.22s ease-out;
-  }
-  tbody tr,
-  main li {
-    animation: rise 0.3s ease-out backwards;
-  }
-  [role="alert"] {
-    animation: shake 0.35s ease-out;
-  }
+  dialog[open] { animation: pop 0.22s ease-out; }
+  dialog[open]::backdrop { animation: fade 0.22s ease-out; }
+  tbody tr, main li { animation: rise 0.3s ease-out backwards; }
+  [role="alert"] { animation: shake 0.35s ease-out; }
 
-  button,
-  main a {
-    transition:
-      background-color 0.15s,
-      color 0.15s,
-      border-color 0.15s,
-      filter 0.15s,
-      transform 0.1s;
-  }
-  button:not(:disabled):active {
-    transform: scale(0.96);
-  }
+  button, main a { transition: background-color 0.15s, color 0.15s, border-color 0.15s, filter 0.15s, transform 0.1s; }
+  button:not(:disabled):active { transform: scale(0.96); }
 }
 
-tbody tr {
-  transition: background-color 0.15s;
-}
-tbody tr:hover {
-  background-color: var(--color-paper);
-}
+tbody tr { transition: background-color 0.15s; }
+tbody tr:hover { background-color: var(--color-paper); }
 
 /* ---------- SweetAlert2 ---------- */
 .swal-popup.swal2-popup {
@@ -154,13 +98,6 @@ tbody tr:hover {
   color: var(--color-petrol);
   font-family: var(--font-sans);
 }
-.swal-popup .swal2-title {
-  font-family: var(--font-display);
-  font-size: 1.9rem;
-}
-.swal-actions.swal2-actions {
-  gap: 0.75rem;
-}
-.swal-popup .swal2-timer-progress-bar {
-  background: var(--color-amber);
-}
+.swal-popup .swal2-title { font-family: var(--font-display); font-size: 1.9rem; }
+.swal-actions.swal2-actions { gap: 0.75rem; }
+.swal-popup .swal2-timer-progress-bar { background: var(--color-amber); }

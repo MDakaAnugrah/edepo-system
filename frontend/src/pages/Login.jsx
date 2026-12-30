@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "../context/useAuth.js";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "../lib/demo.js";
 
 // Tumpukan container di panel kiri. Kelas ditulis utuh supaya terbaca Tailwind.
 const STACK = [
@@ -18,16 +19,20 @@ export default function Login() {
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const submit = async (name, secret) => {
     setError("");
     setSending(true);
     try {
-      await login(username, password);
+      await login(name, secret);
     } catch (err) {
       setError(err.message);
       setSending(false);
     }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    submit(username, password);
   };
 
   const inputClass =
@@ -46,8 +51,7 @@ export default function Login() {
             Setiap container punya tempat.
           </h1>
           <p className="mt-5 max-w-md text-lg text-paper/75">
-            Catat kedatangan, pantau isi yard, dan lepas container dari satu
-            layar.
+            Catat kedatangan, pantau isi yard, dan lepas container dari satu layar.
           </p>
         </div>
 
@@ -63,52 +67,66 @@ export default function Login() {
       </section>
 
       <section className="flex items-center justify-center p-8">
-        <form onSubmit={handleSubmit} className="w-full max-w-sm">
-          <h2 className="font-display text-4xl font-bold">Masuk</h2>
-          <p className="mt-1 text-petrol/70">Gunakan akun e-Depo Anda.</p>
+        <div className="w-full max-w-sm">
+          <h2 className="font-display text-4xl font-bold">Coba demonya</h2>
+          <p className="mt-1 text-petrol/70">Pilih peran, langsung masuk tanpa mengetik.</p>
+          <div className="mt-4 grid gap-2">
+            {DEMO_ACCOUNTS.map((account) => (
+              <button
+                key={account.username}
+                type="button"
+                disabled={sending}
+                onClick={() => submit(account.username, DEMO_PASSWORD)}
+                className="cursor-pointer rounded-md border border-line bg-white p-3.5 text-left hover:border-petrol disabled:opacity-60"
+              >
+                <span className="block font-semibold">{account.label}</span>
+                <span className="block text-sm text-petrol/75">{account.text}</span>
+              </button>
+            ))}
+          </div>
 
-          <label className="mt-8 block font-medium">
-            Username
-            <input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username"
-              autoCapitalize="characters"
-              required
-              className={`${inputClass} uppercase`}
-            />
-          </label>
+          <form onSubmit={handleSubmit} className="mt-8 border-t border-line pt-6">
+            <h3 className="font-display text-2xl font-bold">Atau masuk dengan akun</h3>
 
-          <label className="mt-5 block font-medium">
-            Password
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value.toLowerCase())}
-              autoComplete="current-password"
-              required
-              className={inputClass}
-            />
-          </label>
+            <label className="mt-4 block font-medium">
+              Username
+              <input
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                autoCapitalize="characters"
+                required
+                className={`${inputClass} uppercase`}
+              />
+            </label>
 
-          {error && (
-            <p role="alert" className="mt-5 text-rust">
-              {error}
-            </p>
-          )}
+            <label className="mt-5 block font-medium">
+              Password
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value.toLowerCase())}
+                autoComplete="current-password"
+                required
+                className={inputClass}
+              />
+            </label>
 
-          <button
-            type="submit"
-            disabled={sending}
-            className="mt-7 w-full cursor-pointer rounded-md bg-amber py-3 font-semibold hover:brightness-95 disabled:opacity-60"
-          >
-            {sending ? "Memeriksa..." : "Masuk"}
-          </button>
+            {error && (
+              <p role="alert" className="mt-5 text-rust">
+                {error}
+              </p>
+            )}
 
-          <p className="mt-8 border-t border-line pt-5 text-sm text-petrol/70">
-            Akun demo: admin@edepo.test, password demo1234
-          </p>
-        </form>
+            <button
+              type="submit"
+              disabled={sending}
+              className="mt-7 w-full cursor-pointer rounded-md bg-amber py-3 font-semibold hover:brightness-95 disabled:opacity-60"
+            >
+              {sending ? "Memeriksa..." : "Masuk"}
+            </button>
+          </form>
+        </div>
       </section>
     </div>
   );

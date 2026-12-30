@@ -1,6 +1,7 @@
 import { useState } from "react";
 import CheckInForm from "../components/CheckInForm.jsx";
 import ImportForm from "../components/ImportForm.jsx";
+import Pagination from "../components/Pagination.jsx";
 import StoringForm from "../components/StoringForm.jsx";
 import { useAuth } from "../context/useAuth.js";
 import { confirmAction, showError, showSuccess } from "../lib/alert.js";
@@ -35,16 +36,8 @@ export default function StoringOrder() {
   const { user } = useAuth();
   const { data: options } = useApi("/yards/options");
   const [text, setText] = useState("");
-  const [filter, setFilter] = useState({
-    search: "",
-    status: "",
-    yard_id: "",
-    shipping_line_id: "",
-    page: 1,
-  });
-  const { data, error, reload } = useApi(
-    `/storing?${new URLSearchParams(filter)}`,
-  );
+  const [filter, setFilter] = useState({ search: "", status: "", yard_id: "", shipping_line_id: "", page: 1 });
+  const { data, error, reload } = useApi(`/storing?${new URLSearchParams(filter)}`);
   const [modal, setModal] = useState(null); // { type, visit }
 
   const closeModal = () => setModal(null);
@@ -63,13 +56,8 @@ export default function StoringOrder() {
 
   const handleExport = async () => {
     try {
-      const result = await api(
-        `/storing?${new URLSearchParams({ ...filter, all: 1 })}`,
-      );
-      const rows = result.rows.map((row) => ({
-        ...row,
-        status: STATUS[row.status],
-      }));
+      const result = await api(`/storing?${new URLSearchParams({ ...filter, all: 1 })}`);
+      const rows = result.rows.map((row) => ({ ...row, status: STATUS[row.status] }));
       await downloadExcel("storing-order.xlsx", EXCEL_COLUMNS, rows);
     } catch (err) {
       showError(err.message);
@@ -99,88 +87,39 @@ export default function StoringOrder() {
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto font-display text-4xl font-bold">
-          Storing Order / Container IN
-        </h1>
-        <button type="button" onClick={handleExport} className="btn">
-          Ekspor Excel
-        </button>
-        <button
-          type="button"
-          onClick={() => setModal({ type: "import" })}
-          className="btn"
-        >
-          Impor Excel
-        </button>
-        <button
-          type="button"
-          onClick={() => setModal({ type: "form" })}
-          className="btn-primary"
-        >
-          Tambah
-        </button>
+        <h1 className="mr-auto font-display text-4xl font-bold">Storing Order / Container IN</h1>
+        <button type="button" onClick={handleExport} className="btn">Ekspor Excel</button>
+        <button type="button" onClick={() => setModal({ type: "import" })} className="btn">Impor Excel</button>
+        <button type="button" onClick={() => setModal({ type: "form" })} className="btn-primary">Tambah</button>
       </div>
 
-      <form
-        onSubmit={handleSearch}
-        className="my-6 grid items-end gap-3 font-medium sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]"
-      >
+      <form onSubmit={handleSearch} className="my-6 grid items-end gap-3 font-medium sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
         <label>
           Nomor order, container, atau BL
-          <input
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            className="input"
-          />
+          <input value={text} onChange={(e) => setText(e.target.value)} className="input" />
         </label>
         <label>
           Status
-          <select
-            value={filter.status}
-            onChange={(e) => changeFilter({ status: e.target.value })}
-            className="input"
-          >
+          <select value={filter.status} onChange={(e) => changeFilter({ status: e.target.value })} className="input">
             <option value="">Belum jadi stock</option>
-            {Object.entries(STATUS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
+            {Object.entries(STATUS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
         <label>
           Depot
-          <select
-            value={filter.yard_id}
-            onChange={(e) => changeFilter({ yard_id: e.target.value })}
-            className="input"
-          >
+          <select value={filter.yard_id} onChange={(e) => changeFilter({ yard_id: e.target.value })} className="input">
             <option value="">Semua</option>
-            {options?.yards.map((y) => (
-              <option key={y.id} value={y.id}>
-                {y.name}
-              </option>
-            ))}
+            {options?.yards.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
           </select>
         </label>
         <label>
           Shipping Line
-          <select
-            value={filter.shipping_line_id}
-            onChange={(e) => changeFilter({ shipping_line_id: e.target.value })}
-            className="input"
-          >
+          <select value={filter.shipping_line_id} onChange={(e) => changeFilter({ shipping_line_id: e.target.value })} className="input">
             <option value="">Semua</option>
-            {options?.lines.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
+            {options?.lines.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
         </label>
-        <button type="submit" className="btn">
-          Cari
-        </button>
+        <button type="submit" className="btn">Cari</button>
       </form>
 
       {error && <p className="text-rust">{error}</p>}
@@ -191,23 +130,9 @@ export default function StoringOrder() {
             <table>
               <thead>
                 <tr>
-                  <th>Aksi</th>
-                  <th>No Order</th>
-                  <th>Status</th>
-                  <th>Container</th>
-                  <th>Depot</th>
-                  <th>Shipping Line</th>
-                  <th>ISO Code</th>
-                  <th>Size</th>
-                  <th>MT/LD</th>
-                  <th>Service</th>
-                  <th>Consignee</th>
-                  <th>BL No</th>
-                  <th>ETA</th>
-                  <th>Check In</th>
-                  <th>Truk</th>
-                  <th>Surveyor</th>
-                  <th>Grade</th>
+                  <th>Aksi</th><th>No Order</th><th>Status</th><th>Container</th><th>Depot</th><th>Shipping Line</th>
+                  <th>ISO Code</th><th>Size</th><th>MT/LD</th><th>Service</th><th>Consignee</th><th>BL No</th>
+                  <th>ETA</th><th>Check In</th><th>Truk</th><th>Surveyor</th><th>Grade</th>
                 </tr>
               </thead>
               <tbody>
@@ -217,51 +142,27 @@ export default function StoringOrder() {
                     <tr key={v.id}>
                       <td className="space-x-2">
                         {v.status === "expected" && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setModal({ type: "check-in", visit: v })
-                            }
-                            className="btn-primary"
-                          >
-                            Check in
-                          </button>
+                          <button type="button" onClick={() => setModal({ type: "check-in", visit: v })} className="btn-primary">Check in</button>
                         )}
                         {isOpen && (
                           <button
                             type="button"
                             onClick={() => setModal({ type: "form", visit: v })}
-                            className={
-                              v.status === "surveyed" ? "btn-primary" : "btn"
-                            }
+                            className={v.status === "surveyed" ? "btn-primary" : "btn"}
                           >
                             Edit
                           </button>
                         )}
                         {isOpen && v.status !== "expected" && (
-                          <button
-                            type="button"
-                            onClick={() => handleCancel(v)}
-                            className="btn"
-                          >
-                            Batal check in
-                          </button>
+                          <button type="button" onClick={() => handleCancel(v)} className="btn">Batal check in</button>
                         )}
                         {isOpen && user.role === "admin" && (
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(v)}
-                            className="btn"
-                          >
-                            Hapus
-                          </button>
+                          <button type="button" onClick={() => handleDelete(v)} className="btn">Hapus</button>
                         )}
                       </td>
                       <td>{v.ref_no}</td>
                       <td>
-                        <span
-                          className={`rounded-md px-2 py-1 ${v.status === "surveyed" ? "bg-amber" : "bg-petrol/10"}`}
-                        >
+                        <span className={`rounded-md px-2 py-1 ${v.status === "surveyed" ? "bg-amber" : "bg-petrol/10"}`}>
                           {STATUS[v.status]}
                         </span>
                       </td>
@@ -282,62 +183,17 @@ export default function StoringOrder() {
                     </tr>
                   );
                 })}
-                {data.rows.length === 0 && (
-                  <tr>
-                    <td colSpan={17}>Tidak ada storing order yang cocok.</td>
-                  </tr>
-                )}
+                {data.rows.length === 0 && <tr><td colSpan={17}>Tidak ada storing order yang cocok.</td></tr>}
               </tbody>
             </table>
           </div>
-          <div className="mt-4 flex items-center gap-4">
-            <button
-              type="button"
-              disabled={filter.page === 1}
-              onClick={() => setFilter({ ...filter, page: filter.page - 1 })}
-              className="btn"
-            >
-              Sebelumnya
-            </button>
-            <span>
-              Halaman {filter.page} dari {data.pages}, total {data.total}
-            </span>
-            <button
-              type="button"
-              disabled={filter.page >= data.pages}
-              onClick={() => setFilter({ ...filter, page: filter.page + 1 })}
-              className="btn"
-            >
-              Berikutnya
-            </button>
-          </div>
+          <Pagination page={filter.page} pages={data.pages} total={data.total} onChange={(page) => setFilter({ ...filter, page })} />
         </>
       )}
 
-      {modal?.type === "form" && (
-        <StoringForm
-          visit={modal.visit}
-          onClose={closeModal}
-          onSaved={handleSaved}
-        />
-      )}
-      {modal?.type === "import" && (
-        <ImportForm onClose={closeModal} onSaved={handleSaved} />
-      )}
-      {modal?.type === "check-in" && (
-        <CheckInForm
-          visit={modal.visit}
-          onClose={closeModal}
-          onSaved={handleSaved}
-        />
-      )}
-      {modal?.type === "survey" && (
-        <SurveyForm
-          visit={modal.visit}
-          onClose={closeModal}
-          onSaved={handleSaved}
-        />
-      )}
+      {modal?.type === "form" && <StoringForm visit={modal.visit} onClose={closeModal} onSaved={handleSaved} />}
+      {modal?.type === "import" && <ImportForm onClose={closeModal} onSaved={handleSaved} />}
+      {modal?.type === "check-in" && <CheckInForm visit={modal.visit} onClose={closeModal} onSaved={handleSaved} />}
     </>
   );
 }
