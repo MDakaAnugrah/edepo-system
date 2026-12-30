@@ -24,7 +24,11 @@ export default function Layout() {
     <>
       <header className="bg-petrol print:hidden text-paper">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-3">
-          <Link to="/" className="font-display text-xl font-bold">
+          <Link
+            to="/"
+            className="flex items-center gap-2.5 font-display text-xl font-bold"
+          >
+            <img src="/logo.png" alt="" className="size-9" />
             e-Depo System V2.0
           </Link>
           <nav className="relative order-last flex w-full flex-wrap gap-1 md:order-0 md:w-auto">
